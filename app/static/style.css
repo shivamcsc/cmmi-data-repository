@@ -166,10 +166,45 @@ button.small-btn { padding: 4px 10px; font-size: 12px; font-weight: 500; backgro
 button.small-btn:hover { background: #eef1f6; }
 details summary { cursor: pointer; }
 
+.lib-group {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+  border-top: 3px solid var(--navy); box-shadow: 0 1px 3px rgba(13,27,62,.06);
+  padding: 0 18px 4px; margin-bottom: 16px;
+}
+.lib-group.services { border-top-color: #17604a; }
+.lib-group > summary {
+  display: flex; align-items: center; gap: 10px; cursor: pointer; list-style: none;
+  padding: 15px 0; font-size: 16px; font-weight: 700; color: var(--navy);
+}
+.lib-group > summary::-webkit-details-marker { display: none; }
+.lib-group > summary::marker { content: ""; }
+.lib-group > summary::before {
+  content: "▸"; display: inline-block; font-size: 12px; color: var(--muted);
+  transition: transform .15s ease;
+}
+.lib-group[open] > summary::before { transform: rotate(90deg); }
+.lib-group .count { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: auto; }
+
+.lib-project {
+  background: #fafbfd; border: 1px solid var(--line); border-radius: 10px;
+  padding: 0 16px 14px; margin: 0 0 14px;
+}
+.lib-project > summary {
+  display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none;
+  padding: 12px 0; font-weight: 600; font-size: 14px; color: var(--ink);
+}
+.lib-project > summary::-webkit-details-marker { display: none; }
+.lib-project > summary::marker { content: ""; }
+.lib-project > summary::before {
+  content: "▸"; display: inline-block; font-size: 11px; color: var(--muted);
+  transition: transform .15s ease;
+}
+.lib-project[open] > summary::before { transform: rotate(90deg); }
+.lib-project .count { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: auto; }
+
 /* --- role and stage badges --- */
 .tag.uploader { background: #eceef2; color: #5b6475; }
 .tag.vertical_head { background: #e8ecf6; color: var(--navy-soft); }
-.tag.cto { background: #e6f1ee; color: #17604a; }
 .tag.admin { background: #fdeaea; color: var(--err-fg); }
 
 .review.approved { background: var(--ok-bg); color: var(--ok-fg); }
@@ -216,11 +251,9 @@ a.go-btn:hover { background: var(--navy-soft); color: #fff; }
 :root {
   --st1-bg: #fdf0dc; --st1-fg: #8a5a08; --st1-line: #e0a800;   /* vertical head */
   --st2-bg: #e4ecfb; --st2-fg: #1b4a9c; --st2-line: #2563eb;   /* admin        */
-  --st3-bg: #ece6fa; --st3-fg: #5533a3; --st3-line: #7c4ddb;   /* CTO          */
 }
 .review.pending_vertical { background: var(--st1-bg); color: var(--st1-fg); }
 .review.pending_admin    { background: var(--st2-bg); color: var(--st2-fg); }
-.review.pending_cto      { background: var(--st3-bg); color: var(--st3-fg); }
 .review.approved         { background: var(--ok-bg);  color: var(--ok-fg); }
 .review.rejected, .review.superseded { background: #eceef2; color: #5b6475; }
 
@@ -228,10 +261,8 @@ a.go-btn:hover { background: var(--navy-soft); color: #fff; }
 ol.chain li.current { background: #fffdf6; }
 ol.chain li.step-vertical.current { background: var(--st1-bg); border-left-color: var(--st1-line); }
 ol.chain li.step-admin.current    { background: var(--st2-bg); border-left-color: var(--st2-line); }
-ol.chain li.step-cto.current      { background: var(--st3-bg); border-left-color: var(--st3-line); }
 ol.chain li.step-vertical.done { border-left-color: var(--st1-line); }
 ol.chain li.step-admin.done    { border-left-color: var(--st2-line); }
-ol.chain li.step-cto.done      { border-left-color: var(--st3-line); }
 
 /* the highlight on rows waiting on you follows your own stage colour */
 tbody tr.mine { background: #f7faff; box-shadow: inset 3px 0 0 var(--accent); }

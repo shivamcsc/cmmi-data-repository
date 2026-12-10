@@ -5,25 +5,29 @@ Roles, least to most senior:
 
     uploader       upload sheets and see their own. Cannot approve or delete.
     vertical_head  FIRST approval, and only for the projects assigned to them.
-    admin          SECOND approval, manages sign-ins, and the ONLY role that deletes.
-    cto            THIRD and final approval. Cannot delete.
+    admin          SECOND and final approval, manages sign-ins, and the ONLY
+                   role that deletes. Also the only role that may see the
+                   organogram and hierarchy pages.
 
-Seniority runs uploader < vertical_head < admin < cto. Each approval stage
-belongs to exactly one role, so no one can give two approvals in a row and
-the three sign-offs stay independent.
+Seniority runs uploader < vertical_head < admin. Each approval stage belongs
+to exactly one role, so no one can give two approvals in a row and the two
+sign-offs stay independent.
 
 A sheet moves
 
-    pending_vertical -> pending_admin -> pending_cto -> approved
+    pending_vertical -> pending_admin -> approved
 
 and only a fully approved sheet appears in Browse and the CSV exports. Whoever
 may approve a stage may also reject at it, which records who rejected it and why.
 
-What each role sees:
+Uploads lists every project's sheets, at whatever stage, to every signed-in
+person -- visibility is not scoped by role. scope_uploads instead narrows who
+may *act*: a vertical head's own pending-count and rejected-count only cover
+their assigned projects, and can_approve still checks covers_project before
+letting anyone sign off a stage.
 
-    uploader       the sheets they uploaded
-    vertical_head  every sheet for their assigned projects, whoever uploaded it
-    admin / cto    everything
+The Sheets Library is separate again: any signed-in person, of any role, can
+open or download any sheet there -- it is read-only browsing, not the queue.
 
 Passwords are stored as PBKDF2-HMAC-SHA256 with a per-password salt. A new
 account is created with must_change_password set, so the first sign-in forces
@@ -42,37 +46,32 @@ from sqlalchemy import select
 # --- roles ----------------------------------------------------------------
 UPLOADER = "uploader"
 VERTICAL_HEAD = "vertical_head"
-CTO = "cto"
 ADMIN = "admin"
 
-ROLES = [UPLOADER, VERTICAL_HEAD, ADMIN, CTO]
+ROLES = [UPLOADER, VERTICAL_HEAD, ADMIN]
 
 #: seniority, low to high. Deleting does not follow this -- see can_delete.
-ROLE_RANK = {UPLOADER: 1, VERTICAL_HEAD: 2, ADMIN: 3, CTO: 4}
+ROLE_RANK = {UPLOADER: 1, VERTICAL_HEAD: 2, ADMIN: 3}
 ROLE_LABELS = {
     UPLOADER: "Uploader",
     VERTICAL_HEAD: "Vertical Head",
-    CTO: "CTO",
     ADMIN: "Administrator",
 }
 ROLE_HELP = {
     UPLOADER: "Uploads sheets. Cannot approve or delete.",
     VERTICAL_HEAD: "First approval, for their assigned projects.",
-    ADMIN: "First approval for any project, manages sign-ins, and the only role that can delete.",
-    CTO: "Final approval across all projects. Cannot delete.",
+    ADMIN: "Final approval for any project, manages sign-ins, and the only role that can delete.",
 }
 
 # --- approval stages ------------------------------------------------------
 PENDING_VERTICAL = "pending_vertical"
 PENDING_ADMIN = "pending_admin"
-PENDING_CTO = "pending_cto"
 APPROVED = "approved"
 REJECTED = "rejected"
 
 STAGE_LABELS = {
     PENDING_VERTICAL: "Awaiting Vertical Head",
     PENDING_ADMIN: "Awaiting Admin",
-    PENDING_CTO: "Awaiting CTO",
     APPROVED: "Approved",
     REJECTED: "Rejected",
 }
@@ -81,12 +80,10 @@ STAGE_LABELS = {
 STAGE_APPROVER = {
     PENDING_VERTICAL: VERTICAL_HEAD,
     PENDING_ADMIN: ADMIN,
-    PENDING_CTO: CTO,
 }
 NEXT_STAGE = {
     PENDING_VERTICAL: PENDING_ADMIN,
-    PENDING_ADMIN: PENDING_CTO,
-    PENDING_CTO: APPROVED,
+    PENDING_ADMIN: APPROVED,
 }
 
 ITERATIONS = 200_000
@@ -181,7 +178,7 @@ def can_upload(user):
 
 
 def can_delete(user):
-    """Deleting is the administrator's alone -- the CTO is senior but cannot delete."""
+    """Deleting is the administrator's alone."""
     return user is not None and user.role == ADMIN
 
 
@@ -202,11 +199,15 @@ def can_see_activity(user):
     """
     Who may read the trail of who did what.
 
-    The administrator keeps track of the chain; the CTO signs the last approval
-    and sees every project anyway, so withholding it from them would protect
-    nothing. A vertical head's own queue is on Uploads already.
+    The administrator keeps track of the chain and signs the final approval.
+    A vertical head's own queue is on Uploads already.
     """
-    return user is not None and user.role in (ADMIN, CTO)
+    return user is not None and user.role == ADMIN
+
+
+def can_see_organogram(user):
+    """Who may see the vertical organogram and the reporting hierarchy."""
+    return user is not None and user.role == ADMIN
 
 
 def approves_stage(user, stage):
@@ -229,7 +230,7 @@ def covers_project(user, project_id):
     """
     if user is None:
         return False
-    if user.role in (ADMIN, CTO):
+    if user.role == ADMIN:
         return True
     if user.role == VERTICAL_HEAD:
         return project_id in {p.id for p in user.projects}
@@ -251,7 +252,7 @@ def scope_uploads(query, model, user):
     """
     Narrow a query over uploads to what this person is allowed to see:
     an uploader sees their own, a vertical head sees their projects, and
-    an administrator or the CTO sees everything.
+    an administrator sees everything.
     """
     if user is None:
         return query.where(model.id.is_(None))
@@ -266,21 +267,31 @@ def scope_uploads(query, model, user):
 
 
 def may_see_upload(user, upload):
-    if user is None or upload is None:
-        return False
-    if user.role == UPLOADER:
-        return upload.uploaded_by_id == user.id
-    if user.role == VERTICAL_HEAD:
-        return covers_project(user, upload.project_id)
-    return True
+    """
+    Whether this person may open a sheet's detail page or download the
+    original file. That is read-only and open to any signed-in person of
+    any role -- the Sheets Library lists every sheet regardless of who
+    uploaded it. scope_uploads, not this, is what keeps the approval queue
+    (Uploads) limited to an uploader's own sheets or a vertical head's
+    assigned projects.
+    """
+    return user is not None and upload is not None
 
 
 def visible_projects(db, user):
-    """Projects this person may file sheets against."""
+    """
+    Projects this person may file sheets against.
+
+    An uploader or vertical head with specific projects assigned (the
+    administrator does this on Sign-ins -- designate them "Project Manager"
+    for one project there if that is their job) is restricted to those; one
+    with none assigned yet can file against anything, same as before this was
+    added, so existing accounts keep working unchanged.
+    """
     from app.models import Project
 
     if user is None:
         return []
-    if user.role == VERTICAL_HEAD and user.projects:
+    if user.role in (UPLOADER, VERTICAL_HEAD) and user.projects:
         return sorted(user.projects, key=lambda p: p.name)
     return list(db.scalars(select(Project).order_by(Project.name)))

@@ -13,6 +13,8 @@ into a Word document or a slide.
 | [`02-dfd-level-1.svg`](02-dfd-level-1.svg) | The path from an uploaded workbook to a queryable row |
 | [`03-approval-chain.svg`](03-approval-chain.svg) | The four values `upload_batch.stage` moves through |
 | [`04-er-diagram.svg`](04-er-diagram.svg) | All eleven tables and their foreign keys |
+| [`05-application-architecture.svg`](05-application-architecture.svg) | The five layers between a browser and MySQL / local disk |
+| [`06-module-dependencies.svg`](06-module-dependencies.svg) | Which of the eleven `app/*.py` modules import which |
 
 ## 1. Context
 
@@ -50,8 +52,11 @@ back from `rejected`: a turned-down sheet is corrected outside the system and
 uploaded again as a new batch, which is why the rejection reason stays on the
 old row rather than being cleared.
 
-A sheet reaching `approved` marks any earlier sheet for the same project and
-period as superseded rather than deleting it.
+Approving a sheet no longer marks an earlier sheet for the same project and
+period as superseded — every upload is kept as its own separate record. The
+period label is inferred from folder text written by eleven different teams,
+so "same period" was never a safe enough test for "replaces". Only a
+rejection sets `is_superseded` now, and only on that rejected row itself.
 
 ## 4. Entity relationships
 
@@ -66,6 +71,32 @@ modelling query group 30,739 service rows by period without a join.
 
 `organogram_entry` and `org_person` are drawn dashed because they come from the
 organogram files, not from data collection sheets.
+
+## 5. Application architecture
+
+![Application architecture](05-application-architecture.svg)
+
+Five layers, request flowing straight down: browser, the one FastAPI process
+(session middleware, the sign-in gate, then the route handlers), six business
+modules, the SQLAlchemy ORM, and the two stores — MySQL and the local disk.
+`ingest.py` is the one module that writes to both stores directly, since the
+uploaded file itself never goes through the ORM.
+
+See `CMMI - Application Architecture.docx` for the full write-up: the
+technology stack, the request lifecycle, and the deployment view.
+
+## 6. Module dependencies
+
+![Module dependencies](06-module-dependencies.svg)
+
+Which of the eleven `app/*.py` modules import which. `auth.py`, `periods.py`
+and `metrics_catalog.py` depend on nothing else in the package — `auth.py` in
+particular is handed already-loaded objects by its callers rather than
+querying the database itself, which is what keeps every approval-chain rule
+in one place.
+
+See `CMMI - Low Level Design.docx` for the function-level detail behind this:
+what each module exposes, and the ingest and approval-guard algorithms.
 
 ## Four things the diagrams imply
 

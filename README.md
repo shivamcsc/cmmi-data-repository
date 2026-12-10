@@ -1,4 +1,4 @@
-# CMMI Data Collection Repository
+# Central Data Collection Repository
 
 Upload CMMI data collection sheets and store them in MySQL in a shape that
 stays usable when the modelling work starts.
@@ -152,12 +152,12 @@ the original file always keeps them.
 
 ## Who did what
 
-`/activity` — administrator and CTO only — is the trail, newest first: one row
+`/activity` — administrator only — is the trail, newest first: one row
 per dated action, with who did it and what they did it to.
 
 | When | Who | Did what | Project | Period | Sheet / account | Note |
 |---|---|---|---|---|---|---|
-| 08 Oct 2026 15:00 | Nirmal Kumar · CTO | Approved — CTO (final) | CCTNS | Sep 2026 | CCTNS … Sept 2026.xlsx | |
+| 08 Oct 2026 15:00 | Nirmal Kumar · Admin | Approved — Admin (final) | CCTNS | Sep 2026 | CCTNS … Sept 2026.xlsx | |
 | 04 Apr 2026 11:12 | Subodh Mishra · Vertical Head | Turned down | Digipay | Cycle 3 | Digipay Q1.xlsx | at the Vertical Head stage: effort column blank |
 
 Filter by project, person, kind of action, and a date range; **Download CSV**
@@ -166,7 +166,7 @@ gives every matching row, not just the first few hundred shown.
 Nothing new is recorded for this. Each action already leaves its mark on the
 row it acted on — `uploaded_by`/`uploaded_at`, then one approved-by/approved-at
 pair per stage, then the rejection — and `app/activity.py` reads those columns
-back out, turning one upload into up to five dated events so they can be read
+back out, turning one upload into up to four dated events so they can be read
 in time order. The columns stay the record of truth; a separate audit table
 could drift from them.
 

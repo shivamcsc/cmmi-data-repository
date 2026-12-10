@@ -15,7 +15,7 @@ from sqlalchemy import case, delete, func, or_, select
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 
-from app import activity, auth, config, metrics_catalog as mc, service
+from app import activity, auth, config, email_api, metrics_catalog as mc, service
 from app.db import Base, SessionLocal, create_database_if_missing, engine, get_session
 from app.ingest import DuplicateUpload, IngestError
 from app.models import (
@@ -24,7 +24,7 @@ from app.models import (
 )
 from app.seed import seed_all, seed_first_admin
 
-app = FastAPI(title="CMMI Data Collection Repository")
+app = FastAPI(title="Central Data Collection Repository")
 
 BASE_DIR = config.BASE_DIR
 
@@ -113,8 +113,7 @@ def deny(request, message):
 
 #: the stage each role signs off, used for their queue
 QUEUE_STAGE = {auth.VERTICAL_HEAD: auth.PENDING_VERTICAL,
-               auth.ADMIN: auth.PENDING_ADMIN,
-               auth.CTO: auth.PENDING_CTO}
+               auth.ADMIN: auth.PENDING_ADMIN}
 
 
 def pending_for(db, user):
@@ -257,6 +256,50 @@ def users_page(request: Request, db: Session = Depends(get_session)):
                   new_account=None, error=None)
 
 
+def _credentials_result(account, password, reset=False):
+    """
+    Try to email a new or reset password to the account's address; the
+    password is always shown on screen too (users.html), since a failed
+    send -- unconfigured Email API, bad address, network hiccup -- should
+    never leave the administrator unable to hand over the account.
+    """
+    result = {"username": account.username, "password": password,
+              "full_name": account.full_name, "reset": reset,
+              "email": account.email, "emailed": False, "email_error": None}
+    if account.email:
+        subject, body = email_api.credentials_email(
+            account.full_name, account.username, password, reset=reset)
+        try:
+            email_api.send_email(account.email, subject, body, msg_data=subject)
+            result["emailed"] = True
+        except email_api.EmailSendError as exc:
+            result["email_error"] = str(exc)
+    return result
+
+
+@app.post("/users/email-credentials", response_class=HTMLResponse)
+def users_email_credentials(request: Request, username: str = Form(...), password: str = Form(...),
+                            reset: bool = Form(False), db: Session = Depends(get_session)):
+    """
+    Retry sending a just-created or just-reset password by email, for when
+    the first attempt failed (Email API down, typo fixed in the address,
+    etc). The password only ever exists in plain text for this one request
+    -- it is never stored -- so this only works right after users_create or
+    users_reset_password, carrying the same password back as a hidden field;
+    it cannot "resend" a password for an account from further in the past.
+    """
+    user = auth.load_user(request, db)
+    if not auth.can_manage_users(user):
+        return deny(request, "Only an administrator can manage sign-ins.")
+    account = db.scalar(select(User).where(User.username == username))
+    new_account = (_credentials_result(account, password, reset=reset) if account is not None
+                   else None)
+    return render(request, "users.html",
+                  people=list(db.scalars(select(User).order_by(User.role, User.full_name))),
+                  categories=service.categories_with_projects(db),
+                  new_account=new_account, error=None)
+
+
 @app.post("/users", response_class=HTMLResponse)
 def users_create(request: Request, username: str = Form(...), full_name: str = Form(...),
                  role: str = Form(...), email: Optional[str] = Form(None),
@@ -289,12 +332,11 @@ def users_create(request: Request, username: str = Form(...), full_name: str = F
         role=role, password_hash=auth.hash_password(password),
         must_change_password=True, created_by_id=user.id,
     )
-    if role == auth.VERTICAL_HEAD and project_ids:
+    if role in (auth.UPLOADER, auth.VERTICAL_HEAD) and project_ids:
         account.projects = list(db.scalars(select(Project).where(Project.id.in_(project_ids))))
     db.add(account)
     db.commit()
-    return back(new_account={"username": login_id, "password": password,
-                             "full_name": account.full_name})
+    return back(new_account=_credentials_result(account, password))
 
 
 @app.post("/users/{user_id}/projects")
@@ -336,12 +378,95 @@ def users_reset_password(user_id: int, request: Request, db: Session = Depends(g
         account.password_hash = auth.hash_password(password)
         account.must_change_password = True
         db.commit()
-        new_account = {"username": account.username, "password": password,
-                       "full_name": account.full_name, "reset": True}
+        new_account = _credentials_result(account, password, reset=True)
     return render(request, "users.html",
                   people=list(db.scalars(select(User).order_by(User.role, User.full_name))),
                   categories=service.categories_with_projects(db),
                   new_account=new_account, error=None)
+
+
+@app.post("/users/{user_id}/edit", response_class=HTMLResponse)
+def users_edit(user_id: int, request: Request, full_name: str = Form(...),
+               role: str = Form(...), email: Optional[str] = Form(None),
+               designation: Optional[str] = Form(None),
+               project_ids: Optional[List[int]] = Form(None),
+               db: Session = Depends(get_session)):
+    user = auth.load_user(request, db)
+    if not auth.can_manage_users(user):
+        return deny(request, "Only an administrator can manage sign-ins.")
+
+    def back(error=None):
+        return render(request, "users.html",
+                      people=list(db.scalars(select(User).order_by(User.role, User.full_name))),
+                      categories=service.categories_with_projects(db),
+                      new_account=None, error=error)
+
+    account = db.get(User, user_id)
+    if account is None:
+        return back("That sign-in no longer exists.")
+    if not (full_name or "").strip():
+        return back("Give them a name.")
+    if role not in auth.ROLES:
+        return back("Pick a valid role.")
+    if role != auth.ADMIN and account.id == user.id and account.role == auth.ADMIN:
+        # the only admin demoting themself is how an org ends up locked out
+        others = db.scalar(select(func.count(User.id))
+                           .where(User.role == auth.ADMIN, User.id != account.id,
+                                  User.is_active.is_(True)))
+        if not others:
+            return back("You are the only active administrator -- promote someone else first.")
+
+    account.full_name = full_name.strip()
+    account.email = (email or "").strip() or None
+    account.designation = (designation or "").strip() or None
+    account.role = role
+    account.projects = (list(db.scalars(select(Project).where(Project.id.in_(project_ids))))
+                        if role in (auth.UPLOADER, auth.VERTICAL_HEAD) and project_ids else [])
+    db.commit()
+    return back()
+
+
+@app.post("/users/{user_id}/delete", response_class=HTMLResponse)
+def users_delete(user_id: int, request: Request, db: Session = Depends(get_session)):
+    """
+    Remove a sign-in outright. Refused the moment it has any history --
+    an upload, an approval, a rejection, or it is who created another
+    account -- since that history is part of the audit trail and a hard
+    delete would orphan it; disabling (the Enable/Disable button) is what
+    that case calls for instead.
+    """
+    user = auth.load_user(request, db)
+    if not auth.can_manage_users(user):
+        return deny(request, "Only an administrator can manage sign-ins.")
+
+    def back(error=None):
+        return render(request, "users.html",
+                      people=list(db.scalars(select(User).order_by(User.role, User.full_name))),
+                      categories=service.categories_with_projects(db),
+                      new_account=None, error=error)
+
+    account = db.get(User, user_id)
+    if account is None:
+        return back()
+    if account.id == user.id:
+        return back("You cannot delete your own sign-in.")
+
+    history = db.scalar(
+        select(func.count(UploadBatch.id)).where(or_(
+            UploadBatch.uploaded_by_id == account.id,
+            UploadBatch.vertical_approved_by_id == account.id,
+            UploadBatch.admin_approved_by_id == account.id,
+            UploadBatch.rejected_by_id == account.id,
+        ))
+    ) or 0
+    made_accounts = db.scalar(select(func.count(User.id)).where(User.created_by_id == account.id)) or 0
+    if history or made_accounts:
+        return back("%s has uploads, approvals or other history on record and cannot be deleted "
+                    "-- use Disable instead, which keeps the audit trail intact." % account.full_name)
+
+    db.delete(account)
+    db.commit()
+    return back()
 
 
 # --------------------------------------------------------------------------
@@ -478,7 +603,10 @@ def uploads_list(request: Request, category: Optional[str] = None,
     )
     ordering = [priority, UploadBatch.uploaded_at.desc()]
 
-    query = auth.scope_uploads(select(UploadBatch).order_by(*ordering), UploadBatch, user)
+    # Every project's uploads are visible to every signed-in person, whatever
+    # stage they are at -- scope_uploads only narrows who may *act* on one
+    # (see auth.can_approve), not who may see it.
+    query = select(UploadBatch).order_by(*ordering)
     if (mine or "").strip():
         query = query.where(UploadBatch.uploaded_by_id == user.id)
     if category:
@@ -569,7 +697,8 @@ def upload_approve(upload_id: int, request: Request, note: Optional[str] = Form(
                    db: Session = Depends(get_session)):
     """
     Sign off the stage this sheet is waiting at and move it to the next one:
-    vertical head -> admin -> CTO. The CTO's approval makes it count as data.
+    vertical head -> admin. The admin's approval is final and makes it count
+    as data.
     """
     user = auth.load_user(request, db)
     upload = db.get(UploadBatch, upload_id)
@@ -582,8 +711,7 @@ def upload_approve(upload_id: int, request: Request, note: Optional[str] = Form(
     comment = (note or "").strip() or None
 
     # record the sign-off against the stage being approved, then advance
-    field = {auth.PENDING_VERTICAL: "vertical", auth.PENDING_ADMIN: "admin",
-             auth.PENDING_CTO: "cto"}[upload.stage]
+    field = {auth.PENDING_VERTICAL: "vertical", auth.PENDING_ADMIN: "admin"}[upload.stage]
     setattr(upload, "%s_approved_by_id" % field, user.id)
     setattr(upload, "%s_approved_at" % field, now)
     setattr(upload, "%s_note" % field, comment)
@@ -642,6 +770,57 @@ def upload_delete(upload_id: int, request: Request, db: Session = Depends(get_se
     except OSError:
         pass
     return RedirectResponse("/uploads", status_code=303)
+
+
+# --------------------------------------------------------------------------
+# Sheets Library -- every sheet, categorised, open to any signed-in person
+# --------------------------------------------------------------------------
+@app.get("/library", response_class=HTMLResponse)
+def library(request: Request, category: Optional[str] = None, project: Optional[str] = None,
+           period: Optional[str] = None, q: Optional[str] = None,
+           db: Session = Depends(get_session)):
+    """
+    Every uploaded sheet, whatever stage it is at, grouped by track then
+    project, with the original file one click away and its stage shown
+    against it. Browse Data flattens every row into one long table across
+    the whole track and only ever shows approved data; this is for finding
+    and opening one sheet regardless of where it stands. It is read-only and
+    not scoped by role -- see auth.may_see_upload.
+    """
+    category_id, project_id, period_id = as_id(category), as_id(project), as_id(period)
+    search = (q or "").strip()
+
+    query = select(UploadBatch).order_by(UploadBatch.uploaded_at.desc())
+    if category_id:
+        query = query.where(UploadBatch.category_id == category_id)
+    if project_id:
+        query = query.where(UploadBatch.project_id == project_id)
+    if period_id:
+        query = query.where(UploadBatch.period_id == period_id)
+    if search:
+        query = query.where(UploadBatch.original_filename.ilike("%%%s%%" % search))
+
+    uploads = list(db.scalars(query.limit(2000)))
+    by_project = {}
+    for u in uploads:
+        by_project.setdefault(u.project_id, []).append(u)
+
+    groups = []
+    for cat in db.scalars(select(Category).order_by(Category.id)):
+        projects = []
+        for proj in sorted(cat.projects, key=lambda p: p.name):
+            rows = by_project.get(proj.id)
+            if rows:
+                projects.append({"project": proj, "uploads": rows})
+        if projects:
+            groups.append({"category": cat, "projects": projects,
+                          "count": sum(len(p["uploads"]) for p in projects)})
+
+    return render(request, "library.html", groups=groups, total=len(uploads),
+                  categories=service.categories_with_projects(db),
+                  periods=list(db.scalars(select(ReportingPeriod).order_by(ReportingPeriod.start_date.desc()))),
+                  selected={"category": category_id, "project": project_id,
+                            "period": period_id, "q": search})
 
 
 # --------------------------------------------------------------------------
@@ -838,7 +1017,7 @@ def activity_page(request: Request, project: Optional[str] = None,
     """Every dated action -- uploads, the three approvals, rejections, sign-ins."""
     user = auth.load_user(request, db)
     if not auth.can_see_activity(user):
-        return deny(request, "Only an administrator or the CTO can see the activity trail.")
+        return deny(request, "Only an administrator can see the activity trail.")
 
     chosen = _activity_filters(project, person, action, date_from, date_to)
     events = activity.collect(db, user, **chosen)
@@ -870,7 +1049,7 @@ def activity_csv(request: Request, project: Optional[str] = None,
     """The same trail as a file -- every matching row, not just the page's first few hundred."""
     user = auth.load_user(request, db)
     if not auth.can_see_activity(user):
-        return deny(request, "Only an administrator or the CTO can see the activity trail.")
+        return deny(request, "Only an administrator can see the activity trail.")
 
     events = activity.collect(db, user, **_activity_filters(project, person, action, date_from, date_to))
     rows = []
@@ -956,6 +1135,9 @@ def organogram_files():
 
 @app.get("/organogram", response_class=HTMLResponse)
 def organogram_page(request: Request, db: Session = Depends(get_session)):
+    user = auth.load_user(request, db)
+    if not auth.can_see_organogram(user):
+        return deny(request, "Only an administrator can see the organogram.")
     entries = list(db.scalars(
         select(OrganogramEntry).order_by(OrganogramEntry.domain,
                                          OrganogramEntry.vertical_division)
@@ -979,7 +1161,7 @@ def organogram_page(request: Request, db: Session = Depends(get_session)):
         }
     return render(request, "organogram.html", entries=entries, heads=heads,
                   files=organogram_files(),
-                  may_manage=auth.can_manage_users(auth.load_user(request, db)))
+                  may_manage=auth.can_manage_users(user))
 
 
 
@@ -999,6 +1181,9 @@ VERTICAL_SOURCE = {
 def hierarchy_page(request: Request, vertical: Optional[str] = None,
                    db: Session = Depends(get_session)):
     """Who reports to whom, per vertical."""
+    user = auth.load_user(request, db)
+    if not auth.can_see_organogram(user):
+        return deny(request, "Only an administrator can see the hierarchy.")
     available = [v for (v,) in db.execute(
         select(OrgPerson.vertical).distinct().order_by(OrgPerson.vertical)).all()]
     chosen = (vertical or "").strip().lower()
@@ -1055,8 +1240,10 @@ def hierarchy_page(request: Request, vertical: Optional[str] = None,
 
 
 @app.get("/organogram/file/{name}")
-def organogram_file(name: str, request: Request):
+def organogram_file(name: str, request: Request, db: Session = Depends(get_session)):
     """Serve a source document. PDFs open in the browser, the rest download."""
+    if not auth.can_see_organogram(auth.load_user(request, db)):
+        return deny(request, "Only an administrator can see the organogram.")
     safe = Path(name).name                       # never escape the folder
     path = config.ORGANOGRAM_DIR / safe
     if not path.is_file():

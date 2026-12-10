@@ -93,7 +93,7 @@ user_project = Table(
 
 class User(Base):
     """
-    A sign-in. `role` is one of uploader / vertical_head / cto / admin --
+    A sign-in. `role` is one of uploader / vertical_head / admin --
     see app.auth for what each may do.
     """
 
@@ -149,7 +149,7 @@ class UploadBatch(Base):
     status = Column(String(16), default="pending")      # how the file read: pending|success|partial|failed
     error_message = Column(Text)
 
-    # --- three approvals: vertical head -> admin -> CTO ---
+    # --- two approvals: vertical head -> admin (final) ---
     stage = Column(String(24), default="pending_vertical", index=True)
 
     vertical_approved_by_id = Column(Integer, ForeignKey("user.id"))
@@ -159,10 +159,6 @@ class UploadBatch(Base):
     admin_approved_by_id = Column(Integer, ForeignKey("user.id"))
     admin_approved_at = Column(DateTime)
     admin_note = Column(Text)
-
-    cto_approved_by_id = Column(Integer, ForeignKey("user.id"))
-    cto_approved_at = Column(DateTime)
-    cto_note = Column(Text)
 
     rejected_by_id = Column(Integer, ForeignKey("user.id"))
     rejected_at = Column(DateTime)
@@ -181,7 +177,6 @@ class UploadBatch(Base):
     uploader = relationship("User", foreign_keys=[uploaded_by_id])
     vertical_approver = relationship("User", foreign_keys=[vertical_approved_by_id])
     admin_approver = relationship("User", foreign_keys=[admin_approved_by_id])
-    cto_approver = relationship("User", foreign_keys=[cto_approved_by_id])
     rejecter = relationship("User", foreign_keys=[rejected_by_id])
 
     @property

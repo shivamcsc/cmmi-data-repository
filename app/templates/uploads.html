@@ -74,14 +74,14 @@
           {% if u.stage == 'rejected' and u.reject_reason %}
           <div class="turned-down">
             <strong>Turned down by {{ u.rejecter.full_name if u.rejecter else '—' }}</strong>
-            at the {{ auth.STAGE_LABELS[u.rejected_stage].replace('Awaiting ', '') }} stage
+            at the {{ auth.STAGE_LABELS.get(u.rejected_stage, u.rejected_stage).replace('Awaiting ', '') }} stage
             {%- if u.rejected_at %} on {{ u.rejected_at.strftime('%d %b %Y') }}{% endif %}:
             <em>{{ u.reject_reason }}</em>
           </div>
           {% endif %}</td>
       <td class="r">{{ u.row_count }}</td>
       <td><span class="status {{ u.status }}">{{ u.status }}</span></td>
-      <td><span class="review {{ u.stage }}">{{ auth.STAGE_LABELS[u.stage] }}</span></td>
+      <td><span class="review {{ u.stage }}">{{ auth.STAGE_LABELS.get(u.stage, u.stage) }}</span></td>
       <td class="r nowrap">
         {% if u.id in approvable %}
           <a class="small-btn link-btn go-btn" href="/uploads/{{ u.id }}">Review &amp; approve →</a>

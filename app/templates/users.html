@@ -11,22 +11,36 @@
     <tr><th>Login id</th><td><code>{{ new_account.username }}</code></td></tr>
     <tr><th>Password</th><td><code>{{ new_account.password }}</code></td></tr>
   </table>
+  {% if new_account.emailed %}
+  <p class="muted">Emailed to {{ new_account.email }}.</p>
+  {% elif new_account.email_error %}
+  <p class="muted">Not emailed{% if new_account.email %} to {{ new_account.email }}{% endif %} — {{ new_account.email_error }}</p>
+    {% if new_account.email %}
+    <form method="post" action="/users/email-credentials" class="inline">
+      <input type="hidden" name="username" value="{{ new_account.username }}">
+      <input type="hidden" name="password" value="{{ new_account.password }}">
+      <input type="hidden" name="reset" value="{{ '1' if new_account.reset else '' }}">
+      <button type="submit" class="small-btn">Try emailing again</button>
+    </form>
+    {% endif %}
+  {% endif %}
 </div>
 {% endif %}
 {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
 
 <table>
-  <thead><tr><th>Name</th><th>Login id</th><th>Role</th><th>Projects</th><th>Last signed in</th><th></th></tr></thead>
+  <thead><tr><th>Name</th><th>Login id</th><th>Role</th><th>Projects</th><th>Last signed in</th><th>Email</th><th></th></tr></thead>
   <tbody>
   {% for p in people %}
     <tr class="{{ 'dim' if not p.is_active }}">
       <td>{{ p.full_name }}{% if p.designation %}<br><span class="muted">{{ p.designation }}</span>{% endif %}</td>
       <td><code>{{ p.username }}</code>{% if not p.is_active %} <span class="review rejected">disabled</span>{% endif %}</td>
-      <td><span class="tag {{ p.role }}">{{ auth.ROLE_LABELS[p.role] }}</span></td>
+      <td><span class="tag {{ p.role }}">{{ auth.ROLE_LABELS.get(p.role, p.role) }}</span></td>
       <td>
-        {% if p.role == 'vertical_head' %}
+        {% if p.role in ('vertical_head', 'uploader') %}
           {% if p.projects %}{{ p.projects | map(attribute='name') | join(', ') }}
-          {% else %}<span class="muted">none assigned — approves nothing</span>{% endif %}
+          {% elif p.role == 'vertical_head' %}<span class="muted">none assigned — approves nothing</span>
+          {% else %}<span class="muted">none assigned — can upload to any project</span>{% endif %}
           <details><summary class="muted small">change</summary>
             <form method="post" action="/users/{{ p.id }}/projects" class="inline-form">
               {% for c in categories %}<strong class="small">{{ c.name }}</strong>
@@ -38,17 +52,61 @@
               <button type="submit">Save projects</button>
             </form>
           </details>
-        {% elif p.role in ('cto', 'admin') %}<span class="muted">all projects</span>
+        {% elif p.role == 'admin' %}<span class="muted">all projects</span>
         {% else %}<span class="muted">—</span>{% endif %}
       </td>
       <td>{% if p.last_login_at %}{{ p.last_login_at.strftime('%d %b %Y %H:%M') }}{% else %}<span class="muted">never</span>{% endif %}</td>
       <td class="r nowrap">
+        {% if p.email %}
+        <form method="post" action="/users/{{ p.id }}/reset-password" class="inline">
+          <button type="submit" class="small-btn" title="Resets the password and emails it to {{ p.email }}">Send mail</button>
+        </form>
+        {% else %}
+        <details><summary class="muted small">add email</summary>
+          <form method="post" action="/users/{{ p.id }}/edit" class="inline-form">
+            <input type="hidden" name="full_name" value="{{ p.full_name }}">
+            <input type="hidden" name="role" value="{{ p.role }}">
+            {% if p.designation %}<input type="hidden" name="designation" value="{{ p.designation }}">{% endif %}
+            {% for pr in p.projects %}<input type="hidden" name="project_ids" value="{{ pr.id }}">{% endfor %}
+            <input type="email" name="email" placeholder="name@csc.gov.in" required>
+            <button type="submit" class="small-btn">Save</button>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+      <td class="r nowrap">
+        <details><summary class="muted small">edit</summary>
+          <form method="post" action="/users/{{ p.id }}/edit" class="inline-form">
+            <label>Full name <input type="text" name="full_name" value="{{ p.full_name }}" required></label>
+            <label>Email <input type="text" name="email" value="{{ p.email or '' }}"></label>
+            <label>Designation <input type="text" name="designation" value="{{ p.designation or '' }}"></label>
+            <label>Role
+              <select name="role">
+                {% for r in auth.ROLES %}<option value="{{ r }}" {% if p.role == r %}selected{% endif %}>{{ auth.ROLE_LABELS[r] }}</option>{% endfor %}
+              </select>
+            </label>
+            {% if p.role in ('vertical_head', 'uploader') %}
+            <strong class="small">Projects (role permitting)</strong>
+            {% for c in categories %}<span class="small">{{ c.name }}</span>
+              {% for pr in c.projects %}
+              <label class="check"><input type="checkbox" name="project_ids" value="{{ pr.id }}"
+                {% if pr in p.projects %}checked{% endif %}> {{ pr.name }}</label>
+              {% endfor %}
+            {% endfor %}
+            {% endif %}
+            <button type="submit">Save changes</button>
+          </form>
+        </details>
         <form method="post" action="/users/{{ p.id }}/reset-password" class="inline">
           <button type="submit" class="small-btn">Reset password</button>
         </form>
         {% if p.id != user.id %}
         <form method="post" action="/users/{{ p.id }}/active" class="inline">
           <button type="submit" class="small-btn">{{ 'Enable' if not p.is_active else 'Disable' }}</button>
+        </form>
+        <form method="post" action="/users/{{ p.id }}/delete" class="inline"
+              onsubmit="return confirm('Delete {{ p.full_name }} ({{ p.username }}) outright? This only works if they have no uploads, approvals or other history -- otherwise use Disable.');">
+          <button type="submit" class="small-btn danger-btn">Delete</button>
         </form>
         {% endif %}
       </td>
@@ -65,16 +123,24 @@
   </div>
   <div class="row">
     <label>Email <input type="text" name="email"></label>
-    <label>Designation <input type="text" name="designation" placeholder="e.g. Vertical Head, Fisheries"></label>
+    <label>Designation
+      <input type="text" name="designation" list="designations" placeholder="e.g. Vertical Head, Fisheries">
+      <datalist id="designations">
+        <option value="Business Manager">
+        <option value="Technical Manager">
+        <option value="Vertical Head">
+        <option value="Engineer">
+      </datalist>
+    </label>
   </div>
   <label>Role
-    <select name="role" id="role" onchange="document.getElementById('projbox').style.display = this.value === 'vertical_head' ? 'block' : 'none';">
+    <select name="role" id="role" onchange="document.getElementById('projbox').style.display = (this.value === 'vertical_head' || this.value === 'uploader') ? 'block' : 'none';">
       {% for r in auth.ROLES %}<option value="{{ r }}">{{ auth.ROLE_LABELS[r] }} — {{ auth.ROLE_HELP[r] }}</option>{% endfor %}
     </select>
   </label>
   <div id="projbox" style="display:none">
     <fieldset>
-      <legend>Projects this vertical head approves</legend>
+      <legend>Tick the projects to restrict this sign-in to. Left blank: a vertical head approves nothing yet; an uploader may upload to any project.</legend>
       {% for c in categories %}
         <p class="small"><strong>{{ c.name }}</strong></p>
         {% for pr in c.projects %}
@@ -85,5 +151,24 @@
   </div>
   <button type="submit">Create sign-in</button>
   <p class="hint">A one-off password is generated and shown once. They must change it at first sign-in.</p>
+</form>
+
+<h2>Add a project</h2>
+<p class="muted">A track with no projects cannot be chosen on the upload form, so adding one here is
+  what opens it for uploading. (Full list, with removal, is on <a href="/projects">Projects</a>.)</p>
+<form method="post" action="/projects" class="form">
+  <div class="row">
+    <label>Track
+      <select name="category_id" required>
+        <option value="">Choose…</option>
+        {% for c in categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Project name <input type="text" name="name" required placeholder="e.g. Digipay"></label>
+  </div>
+  <label>Code <input type="text" name="code" placeholder="left blank, taken from the name">
+    <span class="hint">Used to name the folder its files are stored under, and to match
+      a folder during a bulk import. Lower case, no spaces.</span></label>
+  <button type="submit">Add project</button>
 </form>
 {% endblock %}

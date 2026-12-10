@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="560" viewBox="0 0 980 560" role="img"
+     aria-label="Module dependency graph: main.py sits above service.py, ingest.py, activity.py and seed.py, which sit above models.py, which sits above db.py and config.py. auth.py, periods.py and metrics_catalog.py have no internal dependencies.">
+  <title>Module dependencies, app/*.py</title>
+  <style>
+    .bx    { fill:#ffffff; stroke:#0d1b3e; stroke-width:1.5 }
+    .proc  { fill:#ffffff; stroke:#2563eb; stroke-width:2 }
+    .flow  { stroke:#11162a; stroke-width:1.4; fill:none }
+    .t-sm  { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:12px;   font-weight:600; fill:#11162a }
+    .lbl   { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:10.5px; font-weight:500; fill:#616b80 }
+    .tier  { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:11px;   font-weight:600; fill:#9aa2b5 }
+  </style>
+  <rect width="980" height="560" fill="#ffffff"/>
+  <defs>
+    <marker id="ar-06" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <text class="tier" x="900" y="55">routes</text>
+  <text class="tier" x="900" y="140">orchestration</text>
+  <text class="tier" x="900" y="245">domain logic</text>
+  <text class="tier" x="900" y="360">ORM</text>
+  <text class="tier" x="900" y="470">settings &amp; infra</text>
+
+  <!-- tier 0: main.py -->
+  <rect class="proc" x="390" y="20" width="200" height="56" rx="6"/>
+  <text class="t-sm" x="490" y="44" text-anchor="middle">main.py</text>
+  <text class="lbl" x="490" y="60" text-anchor="middle">33 FastAPI routes</text>
+
+  <!-- tier 1: service / ingest / activity / seed -->
+  <rect class="bx" x="140" y="110" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="215" y="134" text-anchor="middle">service.py</text>
+  <text class="lbl" x="215" y="150" text-anchor="middle">uploads, periods</text>
+
+  <rect class="bx" x="320" y="110" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="395" y="134" text-anchor="middle">ingest.py</text>
+  <text class="lbl" x="395" y="150" text-anchor="middle">parse &amp; store rows</text>
+
+  <rect class="bx" x="500" y="110" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="575" y="134" text-anchor="middle">activity.py</text>
+  <text class="lbl" x="575" y="150" text-anchor="middle">derived audit trail</text>
+
+  <rect class="bx" x="680" y="110" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="755" y="134" text-anchor="middle">seed.py</text>
+  <text class="lbl" x="755" y="150" text-anchor="middle">first-run reference rows</text>
+
+  <!-- tier 2: domain logic with no internal deps -->
+  <rect class="bx" x="40" y="215" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="115" y="239" text-anchor="middle">auth.py</text>
+  <text class="lbl" x="115" y="255" text-anchor="middle">roles, approval chain</text>
+
+  <rect class="bx" x="220" y="215" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="295" y="239" text-anchor="middle">periods.py</text>
+  <text class="lbl" x="295" y="255" text-anchor="middle">cycle-label parsing</text>
+
+  <rect class="bx" x="400" y="215" width="170" height="56" rx="6"/>
+  <text class="t-sm" x="485" y="239" text-anchor="middle">metrics_catalog.py</text>
+  <text class="lbl" x="485" y="255" text-anchor="middle">header &#8594; column map</text>
+
+  <!-- tier 3: models -->
+  <rect class="bx" x="390" y="320" width="200" height="56" rx="6"/>
+  <text class="t-sm" x="490" y="344" text-anchor="middle">models.py</text>
+  <text class="lbl" x="490" y="360" text-anchor="middle">11 SQLAlchemy tables</text>
+
+  <!-- tier 4: db / config -->
+  <rect class="bx" x="320" y="425" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="395" y="449" text-anchor="middle">db.py</text>
+  <text class="lbl" x="395" y="465" text-anchor="middle">engine, SessionLocal</text>
+
+  <rect class="bx" x="500" y="425" width="150" height="56" rx="6"/>
+  <text class="t-sm" x="575" y="449" text-anchor="middle">config.py</text>
+  <text class="lbl" x="575" y="465" text-anchor="middle">.env settings</text>
+
+  <!-- main.py -> tier 1 -->
+  <line class="flow" x1="440" y1="76" x2="245" y2="106" marker-end="url(#ar-06)"/>
+  <line class="flow" x1="470" y1="76" x2="420" y2="106" marker-end="url(#ar-06)"/>
+  <line class="flow" x1="510" y1="76" x2="590" y2="106" marker-end="url(#ar-06)"/>
+  <line class="flow" x1="540" y1="76" x2="740" y2="106" marker-end="url(#ar-06)"/>
+  <path class="flow" d="M 440 70 C 300 90, 180 180, 180 211" marker-end="url(#ar-06)" fill="none"/>
+  <text class="lbl" x="250" y="90" text-anchor="middle">direct, for auth / config / db / models too</text>
+
+  <!-- service.py -> ingest.py, periods.py -->
+  <line class="flow" x1="280" y1="138" x2="320" y2="138" marker-end="url(#ar-06)"/>
+  <path class="flow" d="M 200 166 C 200 190, 260 200, 285 219" marker-end="url(#ar-06)" fill="none"/>
+
+  <!-- ingest.py -> metrics_catalog.py -->
+  <line class="flow" x1="420" y1="166" x2="465" y2="211" marker-end="url(#ar-06)"/>
+
+  <!-- activity.py -> auth.py -->
+  <path class="flow" d="M 560 166 C 350 195, 180 195, 150 211" marker-end="url(#ar-06)" fill="none"/>
+
+  <!-- service.py / ingest.py / seed.py -> models.py -->
+  <path class="flow" d="M 240 166 C 260 240, 350 300, 410 318" marker-end="url(#ar-06)" fill="none"/>
+  <line class="flow" x1="400" y1="166" x2="460" y2="316" marker-end="url(#ar-06)"/>
+  <path class="flow" d="M 740 166 C 700 240, 600 300, 540 318" marker-end="url(#ar-06)" fill="none"/>
+
+  <!-- models.py -> db.py -->
+  <line class="flow" x1="460" y1="376" x2="410" y2="421" marker-end="url(#ar-06)"/>
+
+  <!-- db.py -> config.py -->
+  <line class="flow" x1="470" y1="453" x2="496" y2="453" marker-end="url(#ar-06)"/>
+</svg>

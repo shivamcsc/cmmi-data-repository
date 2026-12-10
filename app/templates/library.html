@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Sheets Library</h1>
+<p class="muted">
+  Every uploaded sheet, whatever stage it is at, grouped by track and project, so one
+  specific sheet is easy to find. Open a sheet to view it as a clean table per tab, or
+  download the original workbook as it was uploaded. <a href="/uploads">Uploads</a> is the
+  same data as a flat, filterable queue instead.
+</p>
+
+<form method="get" class="filters">
+  <label>Track
+    <select name="category">
+      <option value="">All</option>
+      {% for c in categories %}<option value="{{ c.id }}" {% if selected.category == c.id %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Project
+    <select name="project">
+      <option value="">All</option>
+      {% for c in categories %}<optgroup label="{{ c.name }}">
+        {% for p in c.projects %}<option value="{{ p.id }}" {% if selected.project == p.id %}selected{% endif %}>{{ p.name }}</option>{% endfor %}
+      </optgroup>{% endfor %}
+    </select>
+  </label>
+  <label>Period
+    <select name="period">
+      <option value="">All</option>
+      {% for p in periods %}<option value="{{ p.id }}" {% if selected.period == p.id %}selected{% endif %}>{{ p.label }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>File name
+    <input type="text" name="q" value="{{ selected.q }}" placeholder="search">
+  </label>
+  <button type="submit">Filter</button>
+  <a class="btn-link" href="/library">Clear</a>
+</form>
+
+<p class="muted">{{ total }} sheet(s) match.</p>
+
+{% if groups %}
+{% for g in groups %}
+<details class="lib-group {{ g.category.code }}" open>
+  <summary>{{ g.category.name }} <span class="count">{{ g.count }} sheet(s)</span></summary>
+
+  {% for pg in g.projects %}
+  <details class="lib-project" open>
+    <summary>{{ pg.project.name }} <span class="count">{{ pg.uploads|length }} sheet(s)</span></summary>
+
+    <div class="scroll">
+    <table>
+      <thead>
+        <tr><th>Period</th><th>File</th><th>Uploaded</th><th class="r">Rows</th><th>Stage</th><th></th></tr>
+      </thead>
+      <tbody>
+      {% for u in pg.uploads %}
+        <tr>
+          <td>{{ u.period.label }}</td>
+          <td class="trunc"><a href="/uploads/{{ u.id }}">{{ u.original_filename }}</a>
+              {% if u.source_folder %}<br><span class="path">{{ u.source_folder }}</span>{% endif %}</td>
+          <td>{{ u.uploaded_at.strftime('%d %b %Y %H:%M') }}<br><span class="muted">{{ u.uploaded_by or '—' }}</span></td>
+          <td class="r">{{ u.row_count }}</td>
+          <td><span class="review {{ u.stage }}">{{ auth.STAGE_LABELS.get(u.stage, u.stage) }}</span></td>
+          <td class="r nowrap">
+            <a class="small-btn link-btn" href="/uploads/{{ u.id }}">View</a>
+            <a class="small-btn link-btn" href="/uploads/{{ u.id }}/file" title="Download the original file">⤓ Download</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endfor %}
+</details>
+{% endfor %}
+{% else %}
+<p class="muted">No sheets match.</p>
+{% endif %}
+{% endblock %}

@@ -19,7 +19,7 @@
   <div class="badges">
     <a class="small-btn link-btn" href="/uploads/{{ upload.id }}/file">⤓ Original file</a>
     <span class="status {{ upload.status }}">{{ upload.status }}</span>
-    <span class="review {{ upload.stage }}">{{ auth.STAGE_LABELS[upload.stage] }}</span>
+    <span class="review {{ upload.stage }}">{{ auth.STAGE_LABELS.get(upload.stage, upload.stage) }}</span>
     {% if upload.is_superseded and upload.stage != 'rejected' %}<span class="review superseded">superseded</span>{% endif %}
   </div>
 </div>
@@ -46,8 +46,7 @@
     </li>
     {% for step in [
         ('2 · Vertical Head', 'pending_vertical', upload.vertical_approved_at, upload.vertical_approver, upload.vertical_note, 'vertical'),
-        ('3 · Admin',         'pending_admin',    upload.admin_approved_at,    upload.admin_approver,    upload.admin_note,    'admin'),
-        ('4 · CTO',           'pending_cto',      upload.cto_approved_at,      upload.cto_approver,      upload.cto_note,      'cto')] %}
+        ('3 · Admin',         'pending_admin',    upload.admin_approved_at,    upload.admin_approver,    upload.admin_note,    'admin')] %}
     <li class="step-{{ step[5] }} {{ 'done' if step[2] else ('turned' if upload.rejected_stage == step[1] else ('current' if upload.stage == step[1] else '')) }}">
       <span class="step">{{ step[0] }}</span>
       {% if step[2] %}
@@ -70,7 +69,7 @@
 
   {% if upload.stage == 'rejected' %}
   <div class="alert error">
-    <strong>Turned down at the {{ auth.STAGE_LABELS[upload.rejected_stage].replace('Awaiting ', '') }} stage</strong>
+    <strong>Turned down at the {{ auth.STAGE_LABELS.get(upload.rejected_stage, upload.rejected_stage).replace('Awaiting ', '') }} stage</strong>
     by {{ upload.rejecter.full_name if upload.rejecter else '—' }}
     on {{ upload.rejected_at.strftime('%d %b %Y %H:%M') }}.<br>
     <em>{{ upload.reject_reason }}</em>
@@ -78,7 +77,7 @@
   {% elif upload.stage == 'approved' %}
   <div class="alert ok">Fully approved — this sheet now counts as data and appears in Browse and the exports.</div>
   {% else %}
-  <p class="muted">Nothing here counts as data until all three approvals are given — Vertical Head, then Admin, then CTO. Browse and exports show approved sheets only.</p>
+  <p class="muted">Nothing here counts as data until both approvals are given — Vertical Head, then Admin. Browse and exports show approved sheets only.</p>
   {% endif %}
 
   {% if may_approve %}
@@ -89,7 +88,6 @@
     <div class="actions">
       <button type="submit" formaction="/uploads/{{ upload.id }}/approve" class="primary">
         {%- if upload.stage == 'pending_vertical' %}Approve and send to the Admin
-        {%- elif upload.stage == 'pending_admin' %}Approve and send to the CTO
         {%- else %}Give final approval{% endif -%}
       </button>
       <button type="submit" formaction="/uploads/{{ upload.id }}/reject" class="danger"

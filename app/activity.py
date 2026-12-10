@@ -22,7 +22,6 @@ from app.models import UploadBatch, User
 UPLOADED = "uploaded"
 APPROVED_VERTICAL = "approved_vertical"
 APPROVED_ADMIN = "approved_admin"
-APPROVED_CTO = "approved_cto"
 REJECTED = "rejected"
 ACCOUNT_CREATED = "account_created"
 PASSWORD_CHANGED = "password_changed"
@@ -31,8 +30,7 @@ LAST_SIGN_IN = "last_sign_in"
 ACTION_LABELS = {
     UPLOADED: "Uploaded a sheet",
     APPROVED_VERTICAL: "Approved — Vertical Head",
-    APPROVED_ADMIN: "Approved — Admin",
-    APPROVED_CTO: "Approved — CTO (final)",
+    APPROVED_ADMIN: "Approved — Admin (final)",
     REJECTED: "Turned down",
     ACCOUNT_CREATED: "Created a sign-in",
     PASSWORD_CHANGED: "Changed their password",
@@ -40,7 +38,7 @@ ACTION_LABELS = {
 }
 
 #: actions that belong to a sheet, as opposed to a sign-in
-SHEET_ACTIONS = [UPLOADED, APPROVED_VERTICAL, APPROVED_ADMIN, APPROVED_CTO, REJECTED]
+SHEET_ACTIONS = [UPLOADED, APPROVED_VERTICAL, APPROVED_ADMIN, REJECTED]
 ACCOUNT_ACTIONS = [ACCOUNT_CREATED, PASSWORD_CHANGED, LAST_SIGN_IN]
 
 
@@ -78,7 +76,6 @@ def upload_events(upload):
     for action, at, by, note in (
         (APPROVED_VERTICAL, upload.vertical_approved_at, upload.vertical_approver, upload.vertical_note),
         (APPROVED_ADMIN, upload.admin_approved_at, upload.admin_approver, upload.admin_note),
-        (APPROVED_CTO, upload.cto_approved_at, upload.cto_approver, upload.cto_note),
     ):
         if at:
             events.append(_event(at, action, by, None, name, note, upload))

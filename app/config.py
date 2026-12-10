@@ -27,6 +27,17 @@ MAX_UPLOAD_MB = int(_get("MAX_UPLOAD_MB", "100") or 100)
 
 ALLOWED_EXTENSIONS = {".xlsx", ".xlsm", ".xls", ".csv"}
 
+# --- CSC Email API (Email API Integration Document v1.2) ------------------
+# clientId / templateId / the production key are issued per application by
+# the CSC tech team -- until set, email_api.send_email raises EmailSendError
+# and the caller falls back to showing the password on screen only.
+EMAIL_API_URL = _get("EMAIL_API_URL", "https://msg.csccloud.in/gate/email")
+EMAIL_API_CLIENT_ID = _get("EMAIL_API_CLIENT_ID", "")
+EMAIL_API_KEY = _get("EMAIL_API_KEY", "")
+EMAIL_API_TEMPLATE_ID = _get("EMAIL_API_TEMPLATE_ID", "")
+EMAIL_SENDER_NAME = _get("EMAIL_SENDER_NAME", "Central Data Repository")
+EMAIL_API_TIMEOUT = int(_get("EMAIL_API_TIMEOUT", "30") or 30)
+
 
 def _quote(value):
     from urllib.parse import quote_plus

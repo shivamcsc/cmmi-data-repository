@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="620" viewBox="0 0 980 620" role="img"
+     aria-label="Application architecture in plain terms: people use the web application in their browser; it checks who they are, applies the upload and approval rules, and saves everything to a database and a file store.">
+  <title>Application architecture</title>
+  <style>
+    .bx    { fill:#ffffff; stroke:#0d1b3e; stroke-width:1.5 }
+    .layer { fill:#f5f7fb; stroke:#c7cedd; stroke-width:1; stroke-dasharray:3 3 }
+    .proc  { fill:#ffffff; stroke:#2563eb; stroke-width:2 }
+    .store-fill { fill:#eef1f6; stroke:#0d1b3e; stroke-width:1.5 }
+    .flow     { stroke:#11162a; stroke-width:1.4; fill:none }
+    .t      { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:14px;   font-weight:600; fill:#11162a }
+    .t-sm   { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:12.5px; font-weight:600; fill:#11162a }
+    .lbl    { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:11.5px; font-weight:500; fill:#616b80 }
+    .lblw   { font-family:'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif; font-size:13px;   font-weight:600; fill:#11162a }
+  </style>
+  <rect width="980" height="620" fill="#ffffff"/>
+  <defs>
+    <marker id="ar-05" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+
+  <!-- layer bands -->
+  <rect class="layer" x="20" y="20" width="940" height="90"/>
+  <text class="lblw" x="34" y="38">Who uses it</text>
+
+  <rect class="layer" x="20" y="130" width="940" height="100"/>
+  <text class="lblw" x="34" y="148">The web application</text>
+
+  <rect class="layer" x="20" y="250" width="940" height="100"/>
+  <text class="lblw" x="34" y="268">The rules it follows</text>
+
+  <rect class="layer" x="20" y="520" width="940" height="80"/>
+  <text class="lblw" x="34" y="538">Where everything is kept</text>
+
+  <!-- Who uses it -->
+  <rect class="bx" x="230" y="50" width="520" height="48" rx="6"/>
+  <text class="t-sm" x="490" y="70" text-anchor="middle">Uploader · Vertical Head · Admin · CTO · Analyst</text>
+  <text class="lbl" x="490" y="87" text-anchor="middle">everyone works through an ordinary web page, nothing to install</text>
+
+  <!-- The web application -->
+  <rect class="proc" x="230" y="160" width="520" height="56" rx="6"/>
+  <text class="t" x="490" y="183" text-anchor="middle">CMMI Data Collection Repository</text>
+  <text class="lbl" x="490" y="200" text-anchor="middle">one application, checks who is signed in before showing anything</text>
+
+  <!-- Rules -->
+  <rect class="bx" x="40" y="285" width="210" height="55" rx="6"/>
+  <text class="t-sm" x="145" y="308" text-anchor="middle">Who can do what</text>
+  <text class="lbl" x="145" y="325" text-anchor="middle">roles &amp; sign-offs</text>
+
+  <rect class="bx" x="265" y="285" width="210" height="55" rx="6"/>
+  <text class="t-sm" x="370" y="308" text-anchor="middle">Reading an upload</text>
+  <text class="lbl" x="370" y="325" text-anchor="middle">turns a workbook into data</text>
+
+  <rect class="bx" x="490" y="285" width="210" height="55" rx="6"/>
+  <text class="t-sm" x="595" y="308" text-anchor="middle">Approval workflow</text>
+  <text class="lbl" x="595" y="325" text-anchor="middle">three sign-offs before it counts</text>
+
+  <rect class="bx" x="715" y="285" width="225" height="55" rx="6"/>
+  <text class="t-sm" x="827" y="308" text-anchor="middle">Reports &amp; activity</text>
+  <text class="lbl" x="827" y="325" text-anchor="middle">what people see on screen</text>
+
+  <!-- stores -->
+  <rect class="store-fill" x="190" y="540" width="280" height="48" rx="4"/>
+  <text class="t-sm" x="330" y="560" text-anchor="middle">Database</text>
+  <text class="lbl" x="330" y="576" text-anchor="middle">every record, safely organised</text>
+
+  <rect class="store-fill" x="510" y="540" width="280" height="48" rx="4"/>
+  <text class="t-sm" x="650" y="560" text-anchor="middle">File store</text>
+  <text class="lbl" x="650" y="576" text-anchor="middle">the original uploaded files</text>
+
+  <!-- arrows -->
+  <line class="flow" x1="490" y1="98"  x2="490" y2="156" marker-end="url(#ar-05)"/>
+  <text class="lbl" x="560" y="130" text-anchor="middle">a person signs in and uses a page</text>
+
+  <line class="flow" x1="490" y1="216" x2="490" y2="281" marker-end="url(#ar-05)"/>
+  <text class="lbl" x="580" y="250" text-anchor="middle">the right rule handles the request</text>
+
+  <line class="flow" x1="330" y1="340" x2="330" y2="536" marker-end="url(#ar-05)"/>
+  <line class="flow" x1="595" y1="340" x2="595" y2="500" marker-end="url(#ar-05)"/>
+  <path class="flow" d="M 595 500 C 595 520, 630 530, 650 536" marker-end="url(#ar-05)" fill="none"/>
+  <path class="flow" d="M 370 340 C 370 500, 600 530, 646 538" marker-end="url(#ar-05)" fill="none"/>
+  <text class="lbl" x="390" y="440" text-anchor="middle">records go to the database;</text>
+  <text class="lbl" x="390" y="456" text-anchor="middle">the file itself goes to the file store</text>
+</svg>

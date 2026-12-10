@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Activity — CMMI Data Repository{% endblock %}
+{% block title %}Activity — Central Data Repository{% endblock %}
 {% block body %}
 <div class="head">
   <div>
@@ -32,7 +32,7 @@
   <label>Person
     <select name="person">
       <option value="">Everyone</option>
-      {% for p in people %}<option value="{{ p.id }}" {% if selected.person == p.id %}selected{% endif %}>{{ p.full_name }} — {{ auth.ROLE_LABELS[p.role] }}</option>{% endfor %}
+      {% for p in people %}<option value="{{ p.id }}" {% if selected.person == p.id %}selected{% endif %}>{{ p.full_name }} — {{ auth.ROLE_LABELS.get(p.role, p.role) }}</option>{% endfor %}
     </select>
   </label>
   <label>Action
@@ -81,7 +81,7 @@
     <tr>
       <td class="nowrap time">{{ e.at.strftime('%H:%M') if e.at else '—' }}</td>
       <td class="who-cell">{{ e.actor_name }}
-          {% if e.actor_role %}<br><span class="tag {{ e.actor_role }}">{{ auth.ROLE_LABELS[e.actor_role] }}</span>{% endif %}</td>
+          {% if e.actor_role %}<br><span class="tag {{ e.actor_role }}">{{ auth.ROLE_LABELS.get(e.actor_role, e.actor_role) }}</span>{% endif %}</td>
       <td><span class="act {{ e.action }}">{{ e.action_label }}</span></td>
       <td>{% if e.upload %}{{ e.upload.project.name }}<br><span class="tag {{ e.upload.category.code }}">{{ e.upload.category.cmmi_level }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if e.upload %}{{ e.upload.period.label }}{% else %}<span class="muted">—</span>{% endif %}</td>

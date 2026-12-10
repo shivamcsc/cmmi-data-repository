@@ -7,7 +7,7 @@
 {% endif %}
 {% if pending_count %}
 <div class="alert warn"><strong>{{ pending_count }} sheet(s) are waiting on your approval.</strong>
-  <a href="/uploads?review={{ {'vertical_head':'pending_vertical','admin':'pending_admin','cto':'pending_cto'}[user.role] }}">Review them →</a></div>
+  <a href="/uploads?review={{ {'vertical_head':'pending_vertical','admin':'pending_admin'}[user.role] }}">Review them →</a></div>
 {% endif %}
 <div class="cards">
   <div class="card"><span class="num">{{ counts.uploads }}</span><span class="lbl">Sheets uploaded</span></div>
