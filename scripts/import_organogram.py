@@ -129,7 +129,7 @@ def main():
     parser.add_argument("--file", help="local copy of the benchmark sheet")
     parser.add_argument("--from-share", action="store_true", help="download it first")
     parser.add_argument("--token", default="uyINe2gd5xontf2")
-    parser.add_argument("--password", default="Cmmi@123")
+    parser.add_argument("--password", default="Central@123")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 

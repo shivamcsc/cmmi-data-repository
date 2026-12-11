@@ -14,6 +14,7 @@ the record of truth -- a separate log could drift from them.
 import datetime as dt
 
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app import auth
 from app.models import UploadBatch, User
@@ -117,7 +118,12 @@ def collect(db, viewer, project=None, actor=None, action=None,
     filters are applied in Python because each kind of action keeps its date in
     its own column, so there is no one column to filter on.
     """
-    query = auth.scope_uploads(select(UploadBatch), UploadBatch, viewer)
+    query = auth.scope_uploads(select(UploadBatch), UploadBatch, viewer).options(
+        selectinload(UploadBatch.uploader), selectinload(UploadBatch.vertical_approver),
+        selectinload(UploadBatch.admin_approver), selectinload(UploadBatch.rejecter),
+        selectinload(UploadBatch.project), selectinload(UploadBatch.category),
+        selectinload(UploadBatch.period),
+    )
     if project:
         query = query.where(UploadBatch.project_id == project)
 

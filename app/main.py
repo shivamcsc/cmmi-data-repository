@@ -76,7 +76,7 @@ async def require_sign_in(request: Request, call_next):
 # Registered after require_sign_in so that it wraps it: Starlette runs the
 # most recently added middleware outermost, and the guard reads request.session.
 app.add_middleware(SessionMiddleware, secret_key=auth.session_secret(),
-                   session_cookie="cmmi_session", max_age=8 * 60 * 60,
+                   session_cookie="central_session", max_age=8 * 60 * 60,
                    same_site="lax", https_only=False)
 
 
@@ -347,7 +347,7 @@ def users_set_projects(user_id: int, request: Request,
     if not auth.can_manage_users(user):
         return deny(request, "Only an administrator can manage sign-ins.")
     account = db.get(User, user_id)
-    if account is not None:
+    if account is not None and account.role in (auth.UPLOADER, auth.VERTICAL_HEAD):
         account.projects = (list(db.scalars(select(Project).where(Project.id.in_(project_ids))))
                             if project_ids else [])
         db.commit()
@@ -573,9 +573,11 @@ def upload_submit(
         return fail("%s Tick 'load anyway' to store it a second time." % exc)
     except IngestError as exc:
         db.rollback()
+        os.remove(stored)
         return fail("Could not read the workbook: %s" % exc)
     except Exception as exc:                      # noqa: BLE001 - surfaced to the user
         db.rollback()
+        os.remove(stored)
         return fail("Could not read the workbook: %s" % exc)
 
     return RedirectResponse("/uploads/%d?new=1" % upload.id, status_code=303)
@@ -975,7 +977,7 @@ def export_csv(family: Optional[str] = None, project: Optional[str] = None,
           record.sheet_name, record.row_index]
          + [getattr(record, c) if getattr(record, c) is not None else "" for c in columns]
          for record in records],
-        "cmmi_%s.csv" % family)
+        "central_%s.csv" % family)
 
 
 @app.get("/columns", response_class=HTMLResponse)
@@ -1070,7 +1072,7 @@ def activity_csv(request: Request, project: Optional[str] = None,
     return _csv_response(
         ["when", "who", "role", "action", "project", "track", "period",
          "file_or_account", "rows", "note"],
-        rows, "cmmi_activity.csv")
+        rows, "central_activity.csv")
 
 
 # --------------------------------------------------------------------------
@@ -1270,7 +1272,8 @@ def organogram_create_heads(request: Request, db: Session = Depends(get_session)
         if entry.vertical_head and entry.project_id:
             by_head.setdefault(entry.vertical_head.strip(), set()).add(entry.project_id)
 
-    existing = {u.full_name.strip().lower(): u for u in db.scalars(select(User))}
+    existing = {u.full_name.strip().lower(): u
+                for u in db.scalars(select(User).where(User.role == auth.VERTICAL_HEAD))}
     taken = {u.username for u in db.scalars(select(User))}
     created = []
 

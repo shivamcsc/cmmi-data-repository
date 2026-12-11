@@ -1,16 +1,16 @@
-"""Reference data: the two CMMI tracks, their projects, and the metric catalogue."""
+"""Reference data: the two tracks, their projects, and the metric catalogue."""
 from sqlalchemy import select
 
 from app.models import Category, Project
 
 # Order matters: categories are listed in the order they should appear.
 CATEGORIES = [
-    ("development", "CMMI ML 5.0 (Development)", "ML 5.0"),
-    ("services", "CMMI ML 3.0 (Services)", "ML 3.0"),
+    ("development", "ML 5.0 (Development)", "ML 5.0"),
+    ("services", "ML 3.0 (Services)", "ML 3.0"),
     # further ML 3.0 views of the model
-    ("acquisition", "Supplier Management / Acquisition (CMMI-ACQ)", "ML 3.0"),
-    ("data_management", "Data Management (CMMI Data)", "ML 3.0"),
-    ("people_management", "People Management (CMMI People)", "ML 3.0"),
+    ("acquisition", "Supplier Management / Acquisition", "ML 3.0"),
+    ("data_management", "Data Management", "ML 3.0"),
+    ("people_management", "People Management", "ML 3.0"),
     ("safety_security", "Safety and Security", "ML 3.0"),
     ("virtual_environments", "Virtual Environments", "ML 3.0"),
 ]
@@ -47,7 +47,7 @@ def seed_categories_and_projects(session):
     for code, name, level in CATEGORIES:
         category = session.scalar(select(Category).where(Category.code == code))
         if category is None:
-            category = Category(code=code, name=name, cmmi_level=level)
+            category = Category(code=code, name=name, maturity_level=level)
             session.add(category)
             session.flush()
             created += 1

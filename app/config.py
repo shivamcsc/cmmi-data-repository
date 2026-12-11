@@ -16,7 +16,7 @@ DB_HOST = _get("DB_HOST", "127.0.0.1")
 DB_PORT = int(_get("DB_PORT", "3306") or 3306)
 DB_USER = _get("DB_USER", "root")
 DB_PASSWORD = _get("DB_PASSWORD", "")
-DB_NAME = _get("DB_NAME", "cmmi_data")
+DB_NAME = _get("DB_NAME", "central_data")
 
 APP_HOST = _get("APP_HOST", "127.0.0.1")
 APP_PORT = int(_get("APP_PORT", "8000") or 8000)

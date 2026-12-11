@@ -46,7 +46,7 @@ def match_project(projects, folder_name):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Bulk import CMMI data collection sheets.")
+    parser = argparse.ArgumentParser(description="Bulk import data collection sheets.")
     parser.add_argument("--category", required=True, choices=["development", "services"])
     parser.add_argument("--root", required=True, help="folder holding the project folders")
     parser.add_argument("--uploaded-by", default="bulk-import")
@@ -87,6 +87,7 @@ def main():
                 if args.dry_run:
                     print("   .. %-56s -> %s" % (path.name[:56], label))
                     continue
+                stored = None
                 try:
                     period = get_or_create_period(session, label)
                     with open(path, "rb") as handle:
@@ -100,10 +101,14 @@ def main():
                     loaded += 1
                 except DuplicateUpload:
                     session.rollback()
+                    if stored:
+                        Path(stored).unlink(missing_ok=True)
                     print("   == %-56s already loaded" % path.name[:56])
                     skipped += 1
                 except Exception as exc:                 # noqa: BLE001
                     session.rollback()
+                    if stored:
+                        Path(stored).unlink(missing_ok=True)
                     print("   !! %-56s %s" % (path.name[:56], str(exc)[:70]))
                     failed += 1
 

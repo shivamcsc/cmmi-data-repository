@@ -114,14 +114,14 @@ def password_problem(password, confirm=None):
         return "The two passwords do not match."
     if len(password or "") < 8:
         return "Choose a password of at least 8 characters."
-    if password.lower() in ("password", "12345678", "cmmi@123", "changeme"):
+    if password.lower() in ("password", "12345678", "central@123", "cmmi@123", "changeme"):
         return "That password is too easy to guess."
     return None
 
 
 def temporary_password():
     """A readable one-off password for a new account."""
-    return "Cmmi-" + secrets.token_urlsafe(6)
+    return "Central-" + secrets.token_urlsafe(6)
 
 
 def session_secret():

@@ -84,7 +84,7 @@ def suggest_period_label(filename, folder_hint=None):
 
     The folder is what groups a cycle ('Data collection sheet Cycle 2 (Jan)'),
     while the file name usually carries the date it was saved
-    ('CCTNS CMMI Data_10Feb2026'). Reading both at once merged the two and
+    ('CCTNS Data_10Feb2026'). Reading both at once merged the two and
     produced periods like 'Cycle 2 (Jan-Feb 2026)', so the folder wins whenever
     it states a period and the file name is only the fallback.
     """

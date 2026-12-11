@@ -1,14 +1,14 @@
 # Central Data Collection Repository
 
-Upload CMMI data collection sheets and store them in MySQL in a shape that
+Upload data collection sheets and store them in MySQL in a shape that
 stays usable when the modelling work starts.
 
 Covers both tracks:
 
 | Track | Projects |
 |---|---|
-| **CMMI ML 5.0 (Development)** | CCTNS, CIBIL, CSC Safar (Air Tourism & Travel), Digipay, NFDP (Fisheries), Sales Force CRM |
-| **CMMI ML 3.0 (Services)** | CSC Safar (IRCTC), DSP e-district, DSP electricity, Insurance, Public Sector Banking |
+| **ML 5.0 (Development)** | CCTNS, CIBIL, CSC Safar (Air Tourism & Travel), Digipay, NFDP (Fisheries), Sales Force CRM |
+| **ML 3.0 (Services)** | CSC Safar (IRCTC), DSP e-district, DSP electricity, Insurance, Public Sector Banking |
 
 `ML 3 Artefacts of DSP` is deliberately not a project — it holds test cases and
 tracking artefacts, not data collection sheets.
@@ -186,7 +186,7 @@ Straight into pandas — no reshaping needed:
 
 ```python
 import pandas as pd
-df = pd.read_csv("cmmi_development.csv")
+df = pd.read_csv("central_development.csv")
 df.groupby("period_label")["actual_effort"].mean()
 ```
 

@@ -8,8 +8,8 @@ Periods appear in two places in the Nextcloud share:
                 'Data Collection Sheet Cycle 3 (April-June)'
                 'Updated Data collection Sheet ( Sep 2026)'
 
-  file names    'CMMI data eDistrcit_Apr-May26'
-                'CMMI data eDistrcit_Dec25 - feb26'
+  file names    'data eDistrcit_Apr-May26'
+                'data eDistrcit_Dec25 - feb26'
                 'Ticket sheet Insurance crm (July -Sep 2025)'
                 'TICKET DATA FROM 01-APR TO 15-JUNE-26'
 

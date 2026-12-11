@@ -83,7 +83,7 @@
       <td class="who-cell">{{ e.actor_name }}
           {% if e.actor_role %}<br><span class="tag {{ e.actor_role }}">{{ auth.ROLE_LABELS.get(e.actor_role, e.actor_role) }}</span>{% endif %}</td>
       <td><span class="act {{ e.action }}">{{ e.action_label }}</span></td>
-      <td>{% if e.upload %}{{ e.upload.project.name }}<br><span class="tag {{ e.upload.category.code }}">{{ e.upload.category.cmmi_level }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+      <td>{% if e.upload %}{{ e.upload.project.name }}<br><span class="tag {{ e.upload.category.code }}">{{ e.upload.category.maturity_level }}</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if e.upload %}{{ e.upload.period.label }}{% else %}<span class="muted">—</span>{% endif %}</td>
       <td>{% if e.upload %}<a href="/uploads/{{ e.upload.id }}">{{ e.subject }}</a>
             <br><span class="muted">{{ e.upload.row_count }} row{{ '' if e.upload.row_count == 1 else 's' }}</span>

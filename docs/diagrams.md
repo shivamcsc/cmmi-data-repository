@@ -1,6 +1,6 @@
 # Diagrams
 
-Data flow and entity relationships for the CMMI data collection repository, drawn
+Data flow and entity relationships for the Central Data Collection Repository, drawn
 from the running schema and the route handlers rather than from an intended design.
 Row counts are as at 9 October 2026.
 
@@ -82,7 +82,7 @@ modules, the SQLAlchemy ORM, and the two stores — MySQL and the local disk.
 `ingest.py` is the one module that writes to both stores directly, since the
 uploaded file itself never goes through the ORM.
 
-See `CMMI - Application Architecture.docx` for the full write-up: the
+See `Application Architecture.docx` for the full write-up: the
 technology stack, the request lifecycle, and the deployment view.
 
 ## 6. Module dependencies
@@ -95,7 +95,7 @@ particular is handed already-loaded objects by its callers rather than
 querying the database itself, which is what keeps every approval-chain rule
 in one place.
 
-See `CMMI - Low Level Design.docx` for the function-level detail behind this:
+See `Low Level Design.docx` for the function-level detail behind this:
 what each module exposes, and the ingest and approval-guard algorithms.
 
 ## Four things the diagrams imply

@@ -9,7 +9,7 @@
   to {{ created.category.name }}, with the code <code>{{ created.code }}</code>.</div>{% endif %}
 
 {% for g in groups %}
-<h2>{{ g.category.name }} <span class="tag {{ g.category.code }}">{{ g.category.cmmi_level }}</span></h2>
+<h2>{{ g.category.name }} <span class="tag {{ g.category.code }}">{{ g.category.maturity_level }}</span></h2>
 {% if g.projects %}
 <table>
   <thead><tr><th>Project</th><th>Code</th><th>Uploads</th><th></th></tr></thead>

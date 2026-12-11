@@ -16,7 +16,7 @@ import app.models  # noqa: F401  -- registers the tables on Base
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Set up the CMMI database.")
+    parser = argparse.ArgumentParser(description="Set up the database.")
     parser.add_argument("--reset", action="store_true",
                         help="drop all tables first -- this deletes every stored sheet")
     args = parser.parse_args()

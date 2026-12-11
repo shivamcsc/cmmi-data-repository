@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="350" viewBox="0 0 960 350" role="img"
-           aria-label="Context diagram: uploaders and the Nextcloud share send workbooks into the CMMI Data Repository; vertical head, admin and CTO approve or turn them down; analysts take approved rows out as CSV.">
+           aria-label="Context diagram: uploaders and the Nextcloud share send workbooks into the Central Data Repository; vertical head, admin and CTO approve or turn them down; analysts take approved rows out as CSV.">
   <title>Context diagram</title>
   <style>
     .bx   { fill:#ffffff; stroke:#0d1b3e; stroke-width:1.5 }
@@ -28,14 +28,14 @@
         <!-- central process -->
         <rect class="proc" x="380" y="90" width="200" height="170" rx="12"/>
         <text class="num" x="480" y="152" text-anchor="middle">0</text>
-        <text class="t" x="480" y="176" text-anchor="middle">CMMI Data</text>
+        <text class="t" x="480" y="176" text-anchor="middle">Central Data</text>
         <text class="t" x="480" y="194" text-anchor="middle">Repository</text>
         <text class="code-mut" x="480" y="215" text-anchor="middle">FastAPI + MySQL</text>
 
         <!-- entities -->
         <rect class="ent" x="40" y="118" width="170" height="56" rx="4"/>
         <text class="t-sm" x="125" y="142" text-anchor="middle">Uploader</text>
-        <text class="lbl" x="125" y="159" text-anchor="middle">CMMI team</text>
+        <text class="lbl" x="125" y="159" text-anchor="middle">Project teams</text>
 
         <rect class="ent" x="40" y="226" width="170" height="56" rx="4"/>
         <text class="t-sm" x="125" y="250" text-anchor="middle">Nextcloud share</text>

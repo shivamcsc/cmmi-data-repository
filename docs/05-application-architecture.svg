@@ -40,7 +40,7 @@
 
   <!-- The web application -->
   <rect class="proc" x="230" y="160" width="520" height="56" rx="6"/>
-  <text class="t" x="490" y="183" text-anchor="middle">CMMI Data Collection Repository</text>
+  <text class="t" x="490" y="183" text-anchor="middle">Central Data Collection Repository</text>
   <text class="lbl" x="490" y="200" text-anchor="middle">one application, checks who is signed in before showing anything</text>
 
   <!-- Rules -->

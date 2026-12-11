@@ -1,5 +1,5 @@
 """
-Tabular schema for CMMI data collection sheets.
+Tabular schema for data collection sheets.
 
 Reference : Category -> Project, ReportingPeriod
 
@@ -38,14 +38,14 @@ def _now():
 # Reference data
 # --------------------------------------------------------------------------
 class Category(Base):
-    """CMMI track: Development (ML 5.0) or Services (ML 3.0)."""
+    """Track: Development (ML 5.0) or Services (ML 3.0)."""
 
     __tablename__ = "category"
 
     id = Column(Integer, primary_key=True)
     code = Column(String(32), nullable=False, unique=True)
     name = Column(String(128), nullable=False)
-    cmmi_level = Column(String(32))
+    maturity_level = Column(String(32))
 
     projects = relationship("Project", back_populates="category", order_by="Project.name")
 

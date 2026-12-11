@@ -35,7 +35,7 @@
         <text class="card-inv" x="200" y="57" text-anchor="end" fill="#ffffff">7</text>
         <text class="code-mut" x="30" y="81">id · code</text>
         <text class="code-mut" x="30" y="97">name</text>
-        <text class="code-mut" x="30" y="113">cmmi_level</text>
+        <text class="code-mut" x="30" y="113">maturity_level</text>
         <text class="lbl" x="30" y="130">ML 5.0 / ML 3.0 tracks</text>
 
         <rect class="bx" x="20" y="200" width="190" height="98" rx="6"/>

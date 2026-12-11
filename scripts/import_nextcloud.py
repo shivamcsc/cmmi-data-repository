@@ -135,7 +135,7 @@ def collect(share, href, rel, depth=0, limit=3):
 def main():
     parser = argparse.ArgumentParser(description="Import sheets from the Nextcloud share.")
     parser.add_argument("--token", default="uyINe2gd5xontf2", help="public share token")
-    parser.add_argument("--password", default="Cmmi@123")
+    parser.add_argument("--password", default="Central@123")
     parser.add_argument("--as-user", default="admin",
                         help="login id to record as the uploader")
     parser.add_argument("--dry-run", action="store_true")
@@ -197,6 +197,7 @@ def main():
                             modified.strftime("%d %b %Y") if modified else "?"))
                         continue
 
+                    temp = stored = None
                     try:
                         period = get_or_create_period(session, label)
                         target = config.UPLOAD_DIR / "_incoming"
@@ -207,6 +208,7 @@ def main():
                             stored = store_file(entry["name"], handle,
                                                 project.code, period.label)
                         temp.unlink()
+                        temp = None
 
                         upload, _ = create_upload(
                             session, project, period, entry["name"], stored,
@@ -223,12 +225,19 @@ def main():
                         loaded += 1
                     except DuplicateUpload:
                         session.rollback()
+                        if stored:
+                            Path(stored).unlink(missing_ok=True)
                         print("   == %-52s already loaded" % entry["name"][:52])
                         skipped += 1
                     except Exception as exc:                     # noqa: BLE001
                         session.rollback()
+                        if stored:
+                            Path(stored).unlink(missing_ok=True)
                         print("   !! %-52s %s" % (entry["name"][:52], str(exc)[:60]))
                         failed += 1
+                    finally:
+                        if temp:
+                            Path(temp).unlink(missing_ok=True)
 
         print("\n" + "=" * 78)
         print("loaded %d, skipped %d, failed %d" % (loaded, skipped, failed))

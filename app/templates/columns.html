@@ -4,7 +4,7 @@
 <p class="muted">Every sheet is mapped onto these fixed columns, whatever the original heading said, so the same measure stays comparable across projects and periods. Columns in <span class="chip keychip">bold</span> name the row and are indexed alongside the file name it was uploaded as.</p>
 
 {% for family, rows in families.items() %}
-<h2>{{ 'CMMI ML 5.0 (Development)' if family == 'development' else 'CMMI ML 3.0 (Services)' }}
+<h2>{{ 'ML 5.0 (Development)' if family == 'development' else 'ML 3.0 (Services)' }}
   <span class="chip">{{ rows|length }} columns</span></h2>
 <table>
   <thead><tr><th>Group</th><th>Column</th><th>Shown as</th><th>Type</th><th>Unit</th><th>Holds data</th></tr></thead>

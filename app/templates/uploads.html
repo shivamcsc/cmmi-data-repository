@@ -66,7 +66,7 @@
   {% for u in uploads %}
     <tr class="{{ 'dim' if u.is_superseded and u.stage != 'rejected' }}{{ ' mine' if u.id in approvable }}{{ ' turned' if u.stage == 'rejected' }}">
       <td>{{ u.uploaded_at.strftime('%d %b %Y %H:%M') }}<br><span class="muted">{{ u.uploaded_by or '—' }}</span></td>
-      <td>{{ u.project.name }}<br><span class="tag {{ u.category.code }}">{{ u.category.cmmi_level }}</span></td>
+      <td>{{ u.project.name }}<br><span class="tag {{ u.category.code }}">{{ u.category.maturity_level }}</span></td>
       <td>{{ u.period.label }}</td>
       <td><a href="/uploads/{{ u.id }}">{{ u.original_filename }}</a>
           {% if u.is_superseded and u.stage != 'rejected' %}<span class="review superseded">superseded</span>{% endif %}
